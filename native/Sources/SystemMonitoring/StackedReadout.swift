@@ -143,9 +143,9 @@ public enum StackedReadout {
             let measured = zip(pair, reserved[range]).map { valueWidth($0, font: valueFont, reserved: $1) }
             let values = measured.map(\.text)
             slots += measured.map(\.slot)
-            let labelWidth = labels.max() ?? 0, valueWidth = measured.map(\.slot).max() ?? 0
+            let labelWidth = labels.max() ?? 0, widestValue = measured.map(\.slot).max() ?? 0
             let labelGap: CGFloat = config.showLabels ? 4 : 0
-            let width = max(1, labelWidth + labelGap + valueWidth)
+            let width = max(1, labelWidth + labelGap + widestValue)
             for (row, column) in pair.enumerated() {
                 let bandY: CGFloat = row == 0 ? 1 + bandHeight + rowGap : 1
                 let valueHeight = ceil(inkBounds(column.value, font: valueFont).height)
