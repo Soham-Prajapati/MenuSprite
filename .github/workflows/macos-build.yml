@@ -1,0 +1,42 @@
+name: macOS build
+
+on:
+  push:
+    branches: ['ci/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - name: Newest Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | grep -vi beta | sort -V | tail -1)"
+          swift --version
+      - run: swift test --package-path native
+  app:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - name: Newest Xcode
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | grep -vi beta | sort -V | tail -1)"
+      - name: Build with an ad hoc signature
+        run: |
+          # The runner holds no signing identity; the script refuses to build without one.
+          sed -i '' 's/^if ! security find-identity .*/if false; then/' scripts/build-native.sh
+          MENUSPRITE_SIGNING_IDENTITY=- ./scripts/build-native.sh
+          ditto -c -k --keepParent native/.build/MenuSprite.app MenuSprite-unsigned.zip
+          shasum -a 256 MenuSprite-unsigned.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MenuSprite-unsigned
+          path: MenuSprite-unsigned.zip
